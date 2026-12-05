@@ -40,11 +40,11 @@ class Obstacle(
 
     /** Lane offsets of a roller at [time]: before the current roll, after it, and whether it is rolling. */
     fun rollerLanes(time: Float, out: FloatArray): FloatArray {
-        val s = time / GameConfig.ROLLER_STEP + phase
+        val s = time / Grid.rollerStep + phase
         val k = MathUtils.floor(s).toFloat()
         val q = s - k
         if (sweepLanes < 2) {
-            val l0 = mod(dir * k, GameConfig.LANES)
+            val l0 = mod(dir * k, Grid.lanes.toFloat())
             out[0] = l0; out[1] = l0 + dir
         } else {
             out[0] = tri(k, sweepLanes.toFloat()); out[1] = tri(k + 1f, sweepLanes.toFloat())

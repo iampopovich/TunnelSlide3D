@@ -24,7 +24,7 @@ class ZoneTrackTest {
         val seams = field.zones.all.mapNotNull { it.seam }
         assertTrue(seams.isNotEmpty())
         for (s in seams) {
-            val k = s * 12f
+            val k = s * (Grid.lanes / 2f)
             assertEquals(kotlin.math.round(k), k, 1e-3f, "seam $s")
         }
     }

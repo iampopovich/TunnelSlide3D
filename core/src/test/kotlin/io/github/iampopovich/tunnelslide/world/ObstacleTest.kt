@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ObstacleTest {
-    private val lane = 1f / 24f
+    private val lane = Grid.laneU
     private val hw = GameConfig.PLAYER_HALF_WIDTH
 
     @Test
@@ -22,9 +22,9 @@ class ObstacleTest {
     private fun roller(phase: Float = 0f, dir: Int = 1, sweep: Int = 0) =
         Obstacle(0.5f * lane, lane * 0.5f, 0f, 1f, 1f, 0, ObstacleKind.ROLLER, phase, dir, sweep)
 
-    private val tick = GameConfig.ROLLER_STEP
+    private val tick = Grid.rollerStep
     private val resting = 0.01f
-    private val rolling = GameConfig.ROLLER_REST * GameConfig.ROLLER_STEP + 0.05f
+    private val rolling = GameConfig.ROLLER_REST * Grid.rollerStep + 0.05f
 
     @Test
     fun twoLaneSweepIsTheClassicTickTock() {
@@ -43,11 +43,11 @@ class ObstacleTest {
         val out = FloatArray(3)
         for (k in 0 until 30) {
             r.rollerLanes(k * tick + resting, out)
-            assertEquals(Obstacle.mod(-k.toFloat(), 24f), out[0], 1e-3f)
+            assertEquals(Obstacle.mod(-k.toFloat(), Grid.lanes.toFloat()), out[0], 1e-3f)
             assertEquals(0f, out[2])
         }
-        // After 24 ticks it is home again.
-        assertTrue(r.overlapsU(0.5f * lane, hw, 24 * tick + resting, 0f))
+        // After one tick per lane it is home again.
+        assertTrue(r.overlapsU(0.5f * lane, hw, Grid.lanes * tick + resting, 0f))
     }
 
     @Test
@@ -82,7 +82,7 @@ class ObstacleTest {
 
     @Test
     fun gridLineNextToPillarCrashesLikeNextToBlock() {
-        val lane = 1f / GameConfig.LANES
+        val lane = Grid.laneU
         val hw = GameConfig.PLAYER_HALF_WIDTH
         val block = Obstacle(0.5f * lane, lane * 0.5f * GameConfig.BLOCK_WIDTH_FILL, 0f, 1f, 1f, 0)
         val pillar = Obstacle(0.5f * lane, lane * 0.5f * GameConfig.PILLAR_WIDTH_FILL, 0f, 1f, 8f, 0, ObstacleKind.PILLAR)

@@ -51,7 +51,7 @@ class ObstacleField(seed: Long) {
     fun update(playerZ: Float, speed: Float) {
         while (path.lastZ < playerZ + GameConfig.VIEW_DISTANCE + 20f) spawnPattern(playerZ, speed)
         while (items.isNotEmpty() && items.first().z + items.first().length < playerZ - 2f) items.removeFirst()
-        while (pickupList.isNotEmpty() && pickupList.first().z + GameConfig.PICKUP_LENGTH < playerZ - 2f) pickupList.removeFirst()
+        while (pickupList.isNotEmpty() && pickupList.first().z + Grid.ringLength < playerZ - 2f) pickupList.removeFirst()
         path.trimBefore(playerZ - 5f)
     }
 
@@ -111,8 +111,8 @@ class ObstacleField(seed: Long) {
     fun pickupAt(u: Float, fromZ: Float, toZ: Float): Pickup? {
         for (p in pickupList) {
             if (p.z > toZ) break
-            if (p.taken || p.z + GameConfig.PICKUP_LENGTH < fromZ) continue
-            if (kotlin.math.abs(TunnelSurface.wrapRel(p.u - u)) < GameConfig.PICKUP_HALF_WIDTH + GameConfig.PLAYER_HALF_WIDTH) return p
+            if (p.taken || p.z + Grid.ringLength < fromZ) continue
+            if (kotlin.math.abs(TunnelSurface.wrapRel(p.u - u)) < Grid.laneU * 0.5f + GameConfig.PLAYER_HALF_WIDTH) return p
         }
         return null
     }
@@ -142,23 +142,27 @@ class ObstacleField(seed: Long) {
         val d = difficultyAt(path.lastZ)
         // Breathing space between patterns shrinks with difficulty.
         val pause = MathUtils.lerp(GameConfig.PATTERN_PAUSE_EASY, GameConfig.PATTERN_PAUSE_HARD, d)
-        val pauseZ = path.lastZ + pause
+        val fromZ = path.lastZ
+        val fromU = path.lastU
+        val pauseZ = fromZ + pause
         zones.ensure(pauseZ + PATTERN_MAX_LENGTH)
-        maybePlacePickup(path.lastZ, pauseZ)
-        PatternBuilder.claimSeams(zones, path.lastZ, pauseZ, path.lastU)
-        path.add(pauseZ, path.lastU)
 
         // Reachability must hold at the speed the player will have at the END of the pattern
         // (speed only grows), so estimate it with some room for long patterns.
         val ahead = pauseZ - playerZ + PATTERN_MAX_LENGTH
         val arrivalSpeed = minOf(GameConfig.MAX_SPEED, speed + GameConfig.ACCELERATION * ahead / speed)
+        // The pause is a route segment like any other: it must also steer clear of open edges
+        // that start inside it (a plain straight line here once ran along a seam).
+        PatternBuilder(rng, path, d, arrivalSpeed, zones).go(pause)
+        // Bonus tiles sit on the route, so only on a pause that stayed straight.
+        if (path.lastU == fromU) maybePlacePickup(fromZ, pauseZ, fromU)
         val pattern = pick(d)
         val b = PatternBuilder(rng, path, d, arrivalSpeed, zones)
         pattern.build(b)
         history.add(pattern)
 
         val margin = GameConfig.PLAYER_HALF_WIDTH +
-            b.laneW * MathUtils.lerp(GameConfig.ROUTE_MARGIN_EASY, GameConfig.ROUTE_MARGIN_HARD, d)
+            MathUtils.lerp(GameConfig.ROUTE_MARGIN_EASY, GameConfig.ROUTE_MARGIN_HARD, d)
         b.blocks.filter { isClearOfRoute(it, margin) }
             .sortedBy { it.z }
             .forEach { insertSorted(it) }
@@ -167,10 +171,10 @@ class ObstacleField(seed: Long) {
     }
 
     /** Puts a bonus field on the route in the empty stretch between two patterns. */
-    private fun maybePlacePickup(fromZ: Float, toZ: Float) {
+    private fun maybePlacePickup(fromZ: Float, toZ: Float, routeU: Float) {
         if (fromZ < GameConfig.FIRST_ROW_DISTANCE) return
         // Snap to the floor grid: the field covers one whole tile (lane x ring) inside the pause.
-        val len = GameConfig.RING_LENGTH
+        val len = Grid.ringLength
         val mid = MathUtils.lerp(fromZ, toZ - len, 0.5f)
         val z = MathUtils.round(mid / len) * len
         if (z < fromZ + PICKUP_CLEARANCE || z + len > toZ - PICKUP_CLEARANCE) return
@@ -184,8 +188,8 @@ class ObstacleField(seed: Long) {
         }
         // The route is straight inside the pause; the lane centre nearest to it is at most half
         // a lane away, which still lies inside the field (the field is one lane wide).
-        val lane = 1f / GameConfig.LANES
-        val u = TunnelSurface.wrapAbs((MathUtils.floor(TunnelSurface.wrapAbs(path.lastU) / lane) + 0.5f) * lane)
+        val lane = Grid.laneU
+        val u = TunnelSurface.wrapAbs((MathUtils.floor(TunnelSurface.wrapAbs(routeU) / lane) + 0.5f) * lane)
         pickupList.addLast(Pickup(u, z, kind))
     }
 

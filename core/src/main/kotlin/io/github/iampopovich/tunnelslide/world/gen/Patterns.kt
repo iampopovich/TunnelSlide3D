@@ -2,6 +2,7 @@ package io.github.iampopovich.tunnelslide.world.gen
 
 import com.badlogic.gdx.math.MathUtils
 import io.github.iampopovich.tunnelslide.GameConfig
+import io.github.iampopovich.tunnelslide.world.Grid
 
 /**
  * Obstacle patterns. Each one lays out its route and blocks through [PatternBuilder].
@@ -64,7 +65,8 @@ enum class Pattern(
                 val seamLane = b.seamLaneHere()
                 if (seamLane == null) {
                     // Circle: evenly spaced cubes moving together, so they never overlap.
-                    val gap = MathUtils.lerp(8f, 3f, b.difficulty).toInt() + b.rng.nextInt(2)
+                    // Spacing is a share of the circumference (a third .. an eighth), in lanes.
+                    val gap = Grid.lanesFor(MathUtils.lerp(1f / 3f, 1f / 8f, b.difficulty), min = 3) + b.rng.nextInt(2)
                     val dir = if (row % 2 == 0) 1 else -1
                     val start = b.rng.nextInt(gap)
                     var lane = start
@@ -137,7 +139,7 @@ enum class Pattern(
             val seg = 6f
             val amp = b.reach(seg) * 0.85f
             val phase = b.rng.nextFloat() * MathUtils.PI2
-            val bank = 6   // lanes on each side of the route that get filled
+            val bank = Grid.lanesFor(CHANNEL_BANK, min = 2)   // lanes on each side of the route that get filled
             val start = b.z
             var t = 0
             while (b.z < start + length) {
@@ -147,13 +149,18 @@ enum class Pattern(
             var z = start
             while (z < b.z) {
                 val center = b.laneOf(b.path.uAt(z + 1.5f))
-                for (k in -bank..bank) b.block(center + k, z, length = 3f, height = GameConfig.BLOCK_HEIGHT * 0.8f)
+                for (k in -bank..bank) b.block(center + k, z, length = 3f, height = Grid.blockHeight * 0.8f)
                 z += 3f
             }
         }
     };
 
     abstract fun build(b: PatternBuilder)
+
+    private companion object {
+        /** Width of each channel bank, share of the circumference. */
+        const val CHANNEL_BANK = 0.25f
+    }
 
     fun weight(difficulty: Float): Float =
         if (difficulty < minDifficulty) 0f else MathUtils.lerp(weightEasy, weightHard, difficulty)
