@@ -183,5 +183,5 @@ void main() {
     v_normal = vec3(nrm, a_normal.z);
     v_dist = -z;
     v_color = a_color;
-    gl_Position = u_projView * vec4(xy, z, 1.0);
+    gl_Position = u_projView * vec4(bendPoint(xy, -z), 1.0);
 }

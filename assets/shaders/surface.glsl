@@ -42,3 +42,27 @@ vec2 surfaceTangent(float th, float shape) {
     float a = (1.0 - shape) * th;
     return vec2(cos(a), sin(a));
 }
+
+// Route of the tube (world/RouteBend.kt, MUST match): frames of the bent centre line every
+// u_bendStep units ahead, relative to the player. A cross-section point (x, y) at distance
+// d ahead goes to origin + axisX * x + axisY * y, interpolated between the two nearest
+// frames; behind the player the tube is straight, past the last frame it carries on straight.
+#define BEND_SAMPLES 24
+uniform vec3 u_bendO[BEND_SAMPLES];
+uniform vec3 u_bendX[BEND_SAMPLES];
+uniform vec3 u_bendY[BEND_SAMPLES];
+uniform float u_bendStep;
+
+vec3 bendPoint(vec2 xy, float dist) {
+    if (dist <= 0.0) return vec3(xy, -dist);
+    float f = min(dist / u_bendStep, float(BEND_SAMPLES - 1));
+    int i = int(min(floor(f), float(BEND_SAMPLES - 2)));
+    float t = f - float(i);
+    vec3 o = mix(u_bendO[i], u_bendO[i + 1], t);
+    vec3 ax = mix(u_bendX[i], u_bendX[i + 1], t);
+    vec3 ay = mix(u_bendY[i], u_bendY[i + 1], t);
+    vec3 p = o + ax * xy.x + ay * xy.y;
+    float past = dist - float(BEND_SAMPLES - 1) * u_bendStep;
+    if (past > 0.0) p -= cross(u_bendX[BEND_SAMPLES - 1], u_bendY[BEND_SAMPLES - 1]) * past;
+    return p;
+}

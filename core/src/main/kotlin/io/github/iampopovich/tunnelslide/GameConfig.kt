@@ -54,6 +54,16 @@ object GameConfig {
     const val REACH_SAFETY = 0.55f           // share of max turn the gap may drift per row
     const val TRAIL_LENGTH = 9f              // coloured warning strip in front of a block
 
+    // Route of the tube in space (world/RouteTrack): straights and roller-coaster bends
+    const val ROUTE_FIRST_BEND = 150f        // straight run-up from the start
+    const val ROUTE_BEND_MIN = 70f           // bend length along the tunnel
+    const val ROUTE_BEND_MAX = 180f
+    const val ROUTE_STRAIGHT_MIN = 40f       // straight between bends (halves with difficulty)
+    const val ROUTE_STRAIGHT_MAX = 160f
+    const val ROUTE_TURN_EASY = 0.7f         // heading change over a whole bend, radians
+    const val ROUTE_TURN_HARD = 1.3f
+    const val ROUTE_S_CHANCE = 0.3f          // next bend follows at once, the other way
+
     // Surface zones (tube / flat / outside)
     const val ZONE_FIRST_SPECIAL = 700f      // first flat/outside episode starts around here
     const val ZONE_TUBE_MIN = 500f
