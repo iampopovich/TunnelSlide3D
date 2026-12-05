@@ -15,6 +15,7 @@ import io.github.iampopovich.tunnelslide.debug.DebugCapture
 import io.github.iampopovich.tunnelslide.debug.DebugOptions
 import io.github.iampopovich.tunnelslide.input.SteeringInput
 import io.github.iampopovich.tunnelslide.render.BlockRenderer
+import io.github.iampopovich.tunnelslide.render.CameraParams
 import io.github.iampopovich.tunnelslide.render.Effects
 import io.github.iampopovich.tunnelslide.render.Hud
 import io.github.iampopovich.tunnelslide.render.MenuRenderer
@@ -68,6 +69,7 @@ class TunnelSlideGame(private val debug: DebugOptions = DebugOptions.NONE) : App
         return b
     }
     private val surface = SurfaceUniforms()
+    private val view = CameraParams(debug)
     private val field = ObstacleField(seed = 1L)
     private var accumulator = 0f
     private var crashAge = -1f
@@ -75,7 +77,7 @@ class TunnelSlideGame(private val debug: DebugOptions = DebugOptions.NONE) : App
 
     override fun create() {
         Gdx.app.log(TAG, "TunnelSlide3D started on ${Gdx.app.type}")
-        camera = PerspectiveCamera(GameConfig.BASE_FOV, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
+        camera = PerspectiveCamera(60f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.near = 0.05f
         camera.far = GameConfig.VIEW_DISTANCE + 10f
         tunnel = TunnelRenderer()
@@ -340,13 +342,12 @@ class TunnelSlideGame(private val debug: DebugOptions = DebugOptions.NONE) : App
     }
 
     private fun updateCamera(eyeOffset: Float = 0f) {
-        val eyeY = -GameConfig.TUNNEL_RADIUS + GameConfig.CAMERA_HEIGHT
-        camera.fieldOfView = minOf(
-            GameConfig.MAX_FOV,
-            GameConfig.BASE_FOV + (run.speed - GameConfig.START_SPEED) * GameConfig.FOV_PER_SPEED,
-        )
+        val eyeY = -GameConfig.TUNNEL_RADIUS + view.height
+        val aspect = camera.viewportWidth / maxOf(1f, camera.viewportHeight)
+        camera.fieldOfView = CameraParams.verticalFov(view.hfov(run.speed), aspect)
         camera.position.set(fx.shakeX, eyeY + fx.shakeY, 0f)
-        camera.direction.set(0f, -0.06f, -1f).nor()
+        val pitch = view.pitchDeg * MathUtils.degreesToRadians
+        camera.direction.set(0f, MathUtils.sin(pitch), -MathUtils.cos(pitch))
         camera.up.set(0f, 1f, 0f)
         // Roll slightly into the turn: makes steering readable even in a symmetric tube.
         val roll = run.turnRate / GameConfig.MAX_TURN_RATE * GameConfig.ROLL_PER_TURN + surface.hazardRoll

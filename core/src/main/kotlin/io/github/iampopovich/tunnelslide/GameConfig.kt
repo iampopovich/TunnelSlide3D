@@ -20,10 +20,12 @@ object GameConfig {
     const val MAX_TURN_RATE = 0.55f          // revolutions per second at full tilt
     const val TURN_RESPONSE = 0f // 0 = turn rate follows the tilt instantly (no inertia);           // how fast turn rate follows input, 1/s
 
-    // Camera feel
-    const val BASE_FOV = 68f
-    const val FOV_PER_SPEED = 0.30f
-    const val MAX_FOV = 95f
+    // Camera feel (see render/CameraParams: the FOV is horizontal, independent of screen shape)
+    const val CAMERA_PITCH = -3.4f           // degrees, negative looks down
+    // Was 68..95 degrees VERTICAL = 111..134 across a 19.5:9 phone: a fish-eye that pushed the
+    // walls away and made the tube read like a cave. A narrow lens keeps the pipe tight.
+    const val HFOV_START = 80f               // degrees across the screen at the start speed
+    const val HFOV_MAX = 92f                 // at top speed
     const val ROLL_PER_TURN = 14f            // degrees of camera roll at max turn rate
 
     // Player body in tunnel coordinates

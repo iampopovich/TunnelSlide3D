@@ -12,7 +12,9 @@ fun main() {
     val headlessCapture = debug.has("TS_SCREENSHOT")
     val config = Lwjgl3ApplicationConfiguration().apply {
         setTitle("TunnelSlide3D")
-        setWindowedMode(1280, 720)
+        // TS_WINDOW=WxH: e.g. 1560x720 to frame the view like a 19.5:9 phone.
+        val size = debug["TS_WINDOW"]?.split('x')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }
+        setWindowedMode(size?.get(0) ?: 1280, size?.get(1) ?: 720)
         useVsync(!headlessCapture)
         setForegroundFPS(if (headlessCapture) 60 else Lwjgl3ApplicationConfiguration.getDisplayMode().refreshRate + 1)
         setIdleFPS(60)
