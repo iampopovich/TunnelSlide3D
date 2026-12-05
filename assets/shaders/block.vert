@@ -118,9 +118,22 @@ void main() {
         float l0 = lanes.x;
         float l1 = lanes.y;
         float f = lanes.z;
+        // Lane positions are wrapped into the ribbon [seam, seam + 1): a circling roller must
+        // not run past the cut onto the continuation of the arc, which hangs in the air while
+        // the surface is open (physics wraps it the same way, see Obstacle.overlapsU).
+        float thA = (fract(a_block.x + l0 / u_lanes) - u_playerA) * TAU;
+        float thB = thA + (l1 - l0) * TAU / u_lanes;
+        float thBWrapped = (fract(a_block.x + l1 / u_lanes) - u_playerA) * TAU;
+        if (abs(thBWrapped - thB) > 1e-3 && u_shape > 0.01 && u_shape < 1.99) {
+            // Crossing the cut of an open surface: no tumble over the edge, the cube hops
+            // from one edge lane to the other halfway through the tick.
+            if (f >= 0.5) thA = thBWrapped;
+            thB = thA;
+            f = 0.0;
+        }
         vec2 pA; vec2 tA; vec2 pB; vec2 tB;
-        restPose(th + l0 * w / u_radius, w, lift, pA, tA);
-        restPose(th + l1 * w / u_radius, w, lift, pB, tB);
+        restPose(thA, w, lift, pA, tA);
+        restPose(thB, w, lift, pB, tB);
         vec2 x = placeOn(pA, tA, lp);
         if (f > 0.0) {
             float roll = -(l1 - l0) * 1.5707963;
