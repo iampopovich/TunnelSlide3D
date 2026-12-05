@@ -5,7 +5,8 @@ attribute vec3 a_normal;     // face normal in block space
 attribute vec4 a_block;      // x = position from the seam [0,1), y = near z (relative to zBase),
                              // z = length, w = width in world units
 attribute vec4 a_extra;      // x = height, y = lift, z = mode (0 block, 1 roller, 2 pillar,
-                             // 3 roller trail: slides along instead of tumbling),
+                             // 3 roller trail: slides along instead of tumbling,
+                             // 4 flat on the surface: pads, trails),
                              // w = roller clock offset in ticks
 attribute vec2 a_roll;       // x = sweep lanes (0 = around the whole tube), y = circling direction
 
@@ -30,6 +31,49 @@ float tri(float k, float n) {
     return r <= n - 1.0 ? r : p - r;
 }
 
+mat2 rot(float a) {
+    return mat2(cos(a), sin(a), -sin(a), cos(a));
+}
+
+// Resting pose of a rigid box of width w standing on the surface at angle th: origin under
+// its centre, axis along the surface. On a convex surface (outside of the tube) it is sunk
+// by the sagitta so the bottom corners touch instead of hovering; inside the tube the
+// corners dip into the wall, where they are hidden.
+void restPose(float th, float w, float lift, out vec2 p, out vec2 t) {
+    t = surfaceTangent(th, u_shape);
+    float k = (1.0 - u_shape) / u_radius;
+    float sag = max(-k, 0.0) * w * w * 0.125;
+    p = surfacePoint(th, u_shape) + vec2(-t.y, t.x) * (lift - sag);
+}
+
+vec2 placeOn(vec2 p, vec2 t, vec2 l) {
+    return p + t * l.x + vec2(-t.y, t.x) * l.y;
+}
+
+// Roller state at the current tick: x = lane before the roll, y = lane after it,
+// z = roll progress 0..1 (0 while resting). Must match Obstacle.rollerLanes().
+vec3 rollerLanes() {
+    float s = u_clock + a_extra.w;
+    float k = floor(s);
+    float q = s - k;
+    float l0;
+    float l1;
+    if (a_roll.x < 1.5) {
+        l0 = mod(a_roll.y * k, u_lanes);
+        l1 = l0 + a_roll.y;
+    } else {
+        l0 = tri(k, a_roll.x);
+        l1 = tri(k + 1.0, a_roll.x);
+    }
+    return vec3(l0, l1, smoothstep(u_rest, 1.0, q));
+}
+
+// Sideways offset of a sliding roller trail, in lanes.
+float rollerOffset() {
+    vec3 l = rollerLanes();
+    return mix(l.x, l.y, l.z);
+}
+
 void main() {
     float near = a_block.y + u_zShift;
     float len = a_block.z;
@@ -42,48 +86,71 @@ void main() {
     vec2 xy;
     vec2 nrm = a_normal.xy;
 
+    // Cube corner in its own cross-section: x across the surface, y up from the bottom face.
+    vec2 lp = vec2(a_position.x * w, height * (a_position.y + 0.5));
+
     if (mode > 1.5 && mode < 2.5) {
         // Pillar: a straight box along the surface normal. Bending it like small blocks
         // would make its side faces cross each other at the tunnel axis.
         vec2 p = surfacePoint(th, u_shape);
         vec2 t = surfaceTangent(th, u_shape);
         vec2 n = vec2(-t.y, t.x);
-        xy = p + t * (a_position.x * w) + n * (lift + height * (a_position.y + 0.5));
-    } else {
-        // Cross-section position: x along the surface (arc length), y up from it.
-        vec2 lp = vec2(a_position.x * w, lift + height * (a_position.y + 0.5));
-        if (mode > 0.5) {
-            // Tick-tock: rest, then roll one lane over the bottom edge in the travel direction.
-            float s = u_clock + a_extra.w;
-            float k = floor(s);
-            float q = s - k;
-            float l0;
-            float l1;
-            if (a_roll.x < 1.5) {
-                l0 = mod(a_roll.y * k, u_lanes);
-                l1 = l0 + a_roll.y;
-            } else {
-                l0 = tri(k, a_roll.x);
-                l1 = tri(k + 1.0, a_roll.x);
-            }
-            float dir = l1 - l0;
-            float f = smoothstep(u_rest, 1.0, q);
-            if (mode > 2.5) {
-                lp.x += mix(l0, l1, f) * w;           // trail: slide with the cube
-            } else {
-                float ang = -dir * f * 1.5707963;
-                vec2 pivot = vec2((l0 + 0.5 * dir) * w, lift);
-                vec2 r = vec2((a_position.x + l0) * w, lift + height * (a_position.y + 0.5));
-                mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
-                lp = pivot + rot * (r - pivot);
-                nrm = rot * nrm;
-            }
-        }
-        // Bend the cross-section onto the surface, so a roll ends exactly on the next lane.
+        xy = p + t * lp.x + n * (lift + lp.y);
+    } else if (mode > 2.5) {
+        // Flat things lying ON the surface (bonus pads, warning trails): bent along it, so a
+        // thin strip never cuts into the curved wall.
+        if (mode < 3.5) lp.x += rollerOffset() * w;   // roller trail slides with its cube
         float th2 = th + lp.x / u_radius;
-        vec2 base = surfacePoint(th2, u_shape);
         vec2 t = surfaceTangent(th2, u_shape);
-        xy = base + vec2(-t.y, t.x) * lp.y;
+        xy = surfacePoint(th2, u_shape) + vec2(-t.y, t.x) * (lift + lp.y);
+    } else if (mode < 0.5) {
+        // Block: a rigid box on the tangent plane under its centre. Bending its cross-section
+        // onto the tube turned cubes into truncated pyramids.
+        vec2 p; vec2 t;
+        restPose(th, w, lift, p, t);
+        xy = placeOn(p, t, lp);
+    } else {
+        // Tick-tock roller: a rigid cube that rests on lane l0, then tumbles onto lane l1.
+        // The move from one resting pose to the next is a single rigid rotation (a quarter
+        // turn plus the curve of the tube between the lanes) around its fixed point, so the
+        // cube never deforms and lands exactly on the next lane on any surface shape.
+        vec3 lanes = rollerLanes();
+        float l0 = lanes.x;
+        float l1 = lanes.y;
+        float f = lanes.z;
+        // Lane positions are wrapped into the ribbon [seam, seam + 1): a circling roller must
+        // not run past the cut onto the continuation of the arc, which hangs in the air while
+        // the surface is open (physics wraps it the same way, see Obstacle.overlapsU).
+        float thA = (fract(a_block.x + l0 / u_lanes) - u_playerA) * TAU;
+        float thB = thA + (l1 - l0) * TAU / u_lanes;
+        float thBWrapped = (fract(a_block.x + l1 / u_lanes) - u_playerA) * TAU;
+        if (abs(thBWrapped - thB) > 1e-3 && u_shape > 0.01 && u_shape < 1.99) {
+            // Crossing the cut of an open surface: no tumble over the edge, the cube hops
+            // from one edge lane to the other halfway through the tick.
+            if (f >= 0.5) thA = thBWrapped;
+            thB = thA;
+            f = 0.0;
+        }
+        vec2 pA; vec2 tA; vec2 pB; vec2 tB;
+        restPose(thA, w, lift, pA, tA);
+        restPose(thB, w, lift, pB, tB);
+        vec2 x = placeOn(pA, tA, lp);
+        if (f > 0.0) {
+            float roll = -(l1 - l0) * 1.5707963;
+            float ang = atan(tA.x * tB.y - tA.y * tB.x, dot(tA, tB)) + roll;
+            vec2 cen = vec2(0.0, 0.5 * height);
+            vec2 x0 = placeOn(pA, tA, cen);
+            vec2 y0 = placeOn(pB, tB, cen);
+            mat2 r = rot(ang);
+            // Fixed point c of X -> y0 + R (X - x0): (I - R) c = y0 - R x0.
+            vec2 rhs = y0 - r * x0;
+            float ca = 1.0 - cos(ang);
+            float sa = sin(ang);
+            vec2 c = vec2(ca * rhs.x - sa * rhs.y, sa * rhs.x + ca * rhs.y) / (ca * ca + sa * sa);
+            x = c + rot(ang * f) * (x - c);
+            nrm = rot(roll * f) * nrm;
+        }
+        xy = x;
     }
     float z = -(centre - a_position.z * len);
     v_local = a_position;
