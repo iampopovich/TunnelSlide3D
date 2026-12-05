@@ -64,7 +64,7 @@ class BlockRenderer : Disposable {
                 } else {
                     // Inset a little so the tile's grid lines stay visible around the field.
                     i = writeCube(out, i, p.u, p.z + PAD_INSET, Grid.ringLength - 2f * PAD_INSET, Grid.laneU * 0.5f * 0.94f,
-                        0.06f, 0.03f, surface.seam, 0, 0f, 0f, 0f, 0f, p.kind.color)
+                        0.06f, 0.03f, surface.seam, 0, MODE_ON_SURFACE, 0f, 0f, 0f, p.kind.color)
                 }
             }
         }
@@ -74,7 +74,7 @@ class BlockRenderer : Disposable {
             for (k in 0 until n) {
                 val t = threats[k]
                 i = writeCube(out, i, t.u, t.z - GameConfig.TRAIL_LENGTH, GameConfig.TRAIL_LENGTH, t.halfWidth,
-                    0.001f, TRAIL_LIFT, surface.seam, t.colorIndex, 0f, 0f, 0f, 0f)
+                    0.001f, TRAIL_LIFT, surface.seam, t.colorIndex, MODE_ON_SURFACE, 0f, 0f, 0f)
             }
         }
 
@@ -175,6 +175,8 @@ class BlockRenderer : Disposable {
 
     companion object {
         private const val PAD_INSET = 0.15f
+        /** block.vert mode for flat things bent along the surface (pads, trails). */
+        private const val MODE_ON_SURFACE = 4f
         private const val FLOATS = 3 + 3 + 4 + 4 + 2 + 3
         private const val MIN_CAPACITY = 32
         private const val MAX_CUBES = 65535 / 24
