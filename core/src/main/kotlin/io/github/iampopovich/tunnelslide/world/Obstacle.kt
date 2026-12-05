@@ -3,13 +3,22 @@ package io.github.iampopovich.tunnelslide.world
 import com.badlogic.gdx.math.MathUtils
 import io.github.iampopovich.tunnelslide.GameConfig
 
-enum class ObstacleKind {
+enum class ObstacleKind(
+    /** Moves over time: the route must be checked at the moment the player gets there. */
+    val moving: Boolean = false,
+) {
     /** Static block standing on the surface. */
     BLOCK,
     /** Full-span pillar: in the tube it crosses the axis and also blocks the opposite side. */
     PILLAR,
     /** "Tick-tock" cube: every tick it rests, then rolls one lane over its bottom edge. */
-    ROLLER,
+    ROLLER(moving = true),
+    /**
+     * Crosser: a cube that flies straight across the tube, through the axis, from its home
+     * spot to the diametrically opposite one and back. Dangerous only while it is low over
+     * either end; in mid-flight it passes high above the player.
+     */
+    CROSSER(moving = true),
 }
 
 /**
@@ -34,7 +43,36 @@ class Obstacle(
     val phase: Float = 0f,
     val dir: Int = 1,
     val sweepLanes: Int = 0,
+    /** Crosser: seconds for a full cycle (there and back). */
+    val period: Float = 0f,
 ) {
+    /**
+     * Crosser at [time]: 0 = resting at home, 1 = at the opposite end, in between = share of
+     * the way across. Must match crosserTravel() in block.vert.
+     */
+    fun crosserTravel(time: Float): Float {
+        val c = mod(time / period + phase, 1f)
+        val r = GameConfig.CROSSER_REST
+        return when {
+            c < r -> 0f
+            c < 0.5f -> smoothstep(r, 0.5f, c)
+            c < 0.5f + r -> 1f
+            else -> 1f - smoothstep(0.5f + r, 1f, c)
+        }
+    }
+
+    /** Crosser: which end it is dangerous at, -1 = airborne (high above both ends). */
+    private fun crosserEnd(time: Float): Int {
+        val e = crosserTravel(time)
+        // Height over an end is e * diameter; it clears the player once above one cube side.
+        val low = Grid.laneWidth / (2f * GameConfig.TUNNEL_RADIUS)
+        return when {
+            e < low -> 0
+            e > 1f - low -> 1
+            else -> -1
+        }
+    }
+
     /** Lane width in u for a roller (it rolls exactly one of its own widths per tick). */
     val step: Float get() = halfWidth * 2f
 
@@ -65,6 +103,11 @@ class Obstacle(
                 val l = rollerLanes(time, tmp)
                 near(u + l[0] * step) || (l[2] > 0f && (near(u + l[1] * step) || near(u + (l[0] + l[1]) * 0.5f * step)))
             }
+            ObstacleKind.CROSSER -> when (crosserEnd(time)) {
+                0 -> near(u)
+                1 -> near(u + 0.5f)
+                else -> false
+            }
         }
     }
 
@@ -82,6 +125,11 @@ class Obstacle(
                 var g = gap(u + l[0] * step)
                 if (l[2] > 0f) g = minOf(g, gap(u + l[1] * step), gap(u + (l[0] + l[1]) * 0.5f * step))
                 g
+            }
+            ObstacleKind.CROSSER -> when (crosserEnd(time)) {
+                0 -> gap(u)
+                1 -> gap(u + 0.5f)
+                else -> 1f
             }
         }
     }
@@ -110,6 +158,11 @@ class Obstacle(
                     else -> null
                 }
             }
+            ObstacleKind.CROSSER -> when (crosserEnd(time)) {
+                0 -> if (near(u)) u else null
+                1 -> TunnelSurface.wrapAbs(u + 0.5f).takeIf { near(it) }
+                else -> null
+            }
         }
     }
 
@@ -120,7 +173,7 @@ class Obstacle(
         return when (kind) {
             ObstacleKind.BLOCK -> near(u)
             ObstacleKind.PILLAR -> near(u) || near(u + 0.5f)
-            ObstacleKind.ROLLER -> true   // moving: must be checked in time, see ObstacleField
+            ObstacleKind.ROLLER, ObstacleKind.CROSSER -> true   // moving: checked in time, see ObstacleField
         }
     }
 
@@ -128,6 +181,12 @@ class Obstacle(
 
     companion object {
         fun mod(x: Float, m: Float) = x - m * MathUtils.floor(x / m)
+
+        /** Same as GLSL smoothstep. */
+        fun smoothstep(e0: Float, e1: Float, x: Float): Float {
+            val t = MathUtils.clamp((x - e0) / (e1 - e0), 0f, 1f)
+            return t * t * (3f - 2f * t)
+        }
 
         /** Ping-pong over n positions: 0, 1, .., n-1, n-2, .., 1, 0, 1, ... */
         fun tri(k: Float, n: Float): Float {

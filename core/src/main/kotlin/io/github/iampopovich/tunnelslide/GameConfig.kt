@@ -68,6 +68,9 @@ object GameConfig {
     // Moving obstacles
     const val ROLLER_SPEED = 1f / 14.4f      // u per second: each tick a roller rests, then rolls one lane over
     const val ROLLER_REST = 0.55f            // share of a tick the roller stands still
+    const val CROSSER_REST = 0.2f            // share of a crosser's cycle it rests at each end
+    const val CROSSER_PERIOD_EASY = 2.6f     // seconds there and back
+    const val CROSSER_PERIOD_HARD = 1.7f
     const val ROUTE_TIME_WINDOW = 0.15f      // +- seconds checked around the player's arrival time
 
     // Bonuses

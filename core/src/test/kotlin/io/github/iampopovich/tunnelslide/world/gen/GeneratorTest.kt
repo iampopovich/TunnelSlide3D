@@ -101,6 +101,31 @@ class GeneratorTest {
     }
 
     @Test
+    fun crossfireIsPassableAndBuiltOnlyInAClosedTube() {
+        var crossers = 0
+        for (seed in 1L..12L) {
+            val run = RunState(); val field = ObstacleField(seed)
+            field.forcedPattern = Pattern.CROSSFIRE
+            field.difficultyOverride = 0.8f
+            field.update(0f, run.speed)
+            repeat((150f / GameConfig.FIXED_STEP).toInt()) {
+                if (!run.crashed) {
+                    run.step(GameConfig.FIXED_STEP, Autopilot.steer(run, field), field)
+                    for (o in field.obstacles) if (o.kind == io.github.iampopovich.tunnelslide.world.ObstacleKind.CROSSER) {
+                        // Wherever a crosser can be seen from, the surface is a closed tube.
+                        if (o.z > run.playerZ && o.z < run.playerZ + GameConfig.VIEW_DISTANCE) {
+                            assertEquals(0f, field.zones.shapeAt(run.playerZ), "crosser visible on an open surface")
+                            crossers++
+                        }
+                    }
+                }
+            }
+            assertTrue(!run.crashed, "seed $seed crashed at z=${run.playerZ}")
+        }
+        assertTrue(crossers > 0)
+    }
+
+    @Test
     fun botSurvivesTheWholeDifficultyRampOnManySeeds() {
         for (seed in 1L..20L) {
             val run = drive(seed, 200f)
