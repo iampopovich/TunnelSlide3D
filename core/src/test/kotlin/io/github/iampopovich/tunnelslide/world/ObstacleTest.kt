@@ -80,6 +80,30 @@ class ObstacleTest {
         assertEquals(1.5f * lane, r.threatAt(1.5f * lane, hw, tick + resting, 0f)!!, 1e-5f)
     }
 
+    private fun crosser(phase: Float = 0f) =
+        Obstacle(0.5f * lane, lane * 0.5f, 0f, 1f, 1f, 0, ObstacleKind.CROSSER, phase = phase, period = 2f)
+
+    @Test
+    fun crosserIsDangerousOnlyLowOverEitherEnd() {
+        val c = crosser()
+        val home = 0.5f * lane
+        val far = TunnelSurface.wrapAbs(home + 0.5f)
+        // Resting at home.
+        assertTrue(c.overlapsU(home, hw, 0.1f, 0f))
+        assertFalse(c.overlapsU(far, hw, 0.1f, 0f))
+        // Mid-flight (a quarter cycle after the rest ends): high above both ends.
+        val mid = 2f * (GameConfig.CROSSER_REST + (0.5f - GameConfig.CROSSER_REST) / 2f)
+        assertEquals(0.5f, c.crosserTravel(mid), 1e-4f)
+        assertFalse(c.overlapsU(home, hw, mid, 0f))
+        assertFalse(c.overlapsU(far, hw, mid, 0f))
+        // Half a cycle later it rests on the opposite wall.
+        assertTrue(c.overlapsU(far, hw, 1.1f, 0f))
+        assertFalse(c.overlapsU(home, hw, 1.1f, 0f))
+        assertEquals(far, c.threatAt(far, hw, 1.1f, 0f)!!, 1e-5f)
+        // Phase shifts the cycle.
+        assertEquals(1f, crosser(phase = 0.5f).crosserTravel(0.1f))
+    }
+
     @Test
     fun gridLineNextToPillarCrashesLikeNextToBlock() {
         val lane = Grid.laneU

@@ -115,6 +115,28 @@ class PatternBuilder(
         blocks.add(Obstacle(lane(idx), laneW * 0.5f, z, side, side, color, ObstacleKind.ROLLER, phase, dir, sweepLanes))
     }
 
+    /**
+     * Crosser homed on [laneIndex] that flies across the tube to the opposite lane and back,
+     * a full cycle every [period] seconds, shifted by [phase] cycles.
+     */
+    fun crosser(laneIndex: Int, z: Float, period: Float, phase: Float) {
+        val idx = ((laneIndex % LANES) + LANES) % LANES
+        val side = Grid.laneWidth
+        blocks.add(Obstacle(lane(idx), laneW * 0.5f, z, side, side, color, ObstacleKind.CROSSER,
+            phase = phase, period = period))
+    }
+
+    /**
+     * True if the surface stays a closed tube from where [from] first comes into view up to
+     * [to]: the whole visible scene takes the player's shape, so anything flying through the
+     * axis must never be seen on an opening surface.
+     */
+    fun closedTubeAround(from: Float, to: Float): Boolean {
+        var z = from - GameConfig.VIEW_DISTANCE
+        while (z <= to) { if (zones.shapeAt(z) != 0f) return false; z += 5f }
+        return zones.shapeAt(to) == 0f
+    }
+
     /** Kind of surface the pattern is built on (where the route currently is). */
     fun zoneKindHere() = zones.zoneAt(z).kind
 

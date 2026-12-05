@@ -132,6 +132,32 @@ enum class Pattern(
         }
     },
 
+    /**
+     * Crossfire: cubes flying across the tube through its axis, wall to opposite wall and
+     * back. One cube per depth slot (they all cross the axis), phases ripple along the row.
+     * Only in a closed tube; elsewhere it falls back to a scatter.
+     */
+    CROSSFIRE(0.3f, 0f, 3f) {
+        override fun build(b: PatternBuilder) {
+            val count = 8 + b.rng.nextInt(7)
+            val spacing = MathUtils.lerp(8f, 4.5f, b.difficulty)
+            if (!b.closedTubeAround(b.z, b.z + count * spacing + spacing)) {
+                SCATTER.build(b)
+                return
+            }
+            val period = MathUtils.lerp(GameConfig.CROSSER_PERIOD_EASY, GameConfig.CROSSER_PERIOD_HARD, b.difficulty)
+            var phase = b.rng.nextFloat()
+            val ripple = (0.08f + b.rng.nextFloat() * 0.12f) * (if (b.chance(0.5f)) 1f else -1f)
+            var lane = b.rng.nextInt(PatternBuilder.LANES)
+            repeat(count) {
+                b.go(spacing, b.randomDrift(spacing, 0.6f))
+                b.crosser(lane, b.z - spacing * 0.5f, period, phase)
+                phase += ripple
+                lane += 1 + b.rng.nextInt(PatternBuilder.LANES / 2 - 1)
+            }
+        }
+    },
+
     /** A winding channel: the route snakes between two thick banks of blocks. */
     CHANNEL(0.5f, 0f, 3f) {
         override fun build(b: PatternBuilder) {

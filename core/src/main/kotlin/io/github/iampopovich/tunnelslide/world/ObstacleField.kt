@@ -226,7 +226,7 @@ class ObstacleField(seed: Long) {
         val end = o.z + o.length + ROUTE_LOOK
         while (z <= end) {
             val pu = path.uAt(z)
-            if (o.kind == ObstacleKind.ROLLER) {
+            if (o.kind.moving) {
                 // Moving: check where it is when the player actually gets here, with a window.
                 val t = Kinematics.timeAt(z)
                 var dt = -GameConfig.ROUTE_TIME_WINDOW

@@ -16,6 +16,7 @@ uniform float u_zShift;      // zBase - playerZ: turns stored z into distance ah
 uniform float u_clock;       // game time in roller ticks (vertex shaders are highp)
 uniform float u_rest;        // share of a tick rollers stand still
 uniform float u_lanes;
+uniform float u_crosserRest; // share of a crosser cycle spent resting at each end
 
 attribute vec3 a_color;
 
@@ -68,6 +69,16 @@ vec3 rollerLanes() {
     return vec3(l0, l1, smoothstep(u_rest, 1.0, q));
 }
 
+// Crosser travel for cycle position c: 0 at home, 1 at the opposite end.
+// Must match Obstacle.crosserTravel().
+float crosserTravel(float c) {
+    float r = u_crosserRest;
+    if (c < r) return 0.0;
+    if (c < 0.5) return smoothstep(r, 0.5, c);
+    if (c < 0.5 + r) return 1.0;
+    return 1.0 - smoothstep(0.5 + r, 1.0, c);
+}
+
 // Sideways offset of a sliding roller trail, in lanes.
 float rollerOffset() {
     vec3 l = rollerLanes();
@@ -96,6 +107,21 @@ void main() {
         vec2 t = surfaceTangent(th, u_shape);
         vec2 n = vec2(-t.y, t.x);
         xy = p + t * lp.x + n * (lift + lp.y);
+    } else if (mode > 4.5) {
+        // Crosser: flies in a straight line from its rest pose here to the rest pose on the
+        // opposite side (through the tube axis), turning over on the way so it lands on its
+        // bottom face. a_roll.x = cycle length in roller ticks, a_extra.w = phase in cycles.
+        float e = crosserTravel(fract(u_clock / a_roll.x + a_extra.w));
+        float thB = (fract(a_block.x + 0.5) - u_playerA) * TAU;
+        vec2 pA; vec2 tA; vec2 pB; vec2 tB;
+        restPose(th, w, lift, pA, tA);
+        restPose(thB, w, lift, pB, tB);
+        vec2 cen = vec2(0.0, 0.5 * height);
+        vec2 c = mix(placeOn(pA, tA, cen), placeOn(pB, tB, cen), e);
+        float ang = atan(tA.x * tB.y - tA.y * tB.x, dot(tA, tB)) * e;
+        vec2 off = placeOn(pA, tA, lp) - placeOn(pA, tA, cen);
+        xy = c + rot(ang) * off;
+        nrm = rot(ang) * nrm;
     } else if (mode > 2.5) {
         // Flat things lying ON the surface (bonus pads, warning trails): bent along it, so a
         // thin strip never cuts into the curved wall.

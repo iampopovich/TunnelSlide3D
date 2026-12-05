@@ -85,6 +85,7 @@ class BlockRenderer : Disposable {
         shader.setUniformf("u_zShift", zBase - run.playerZ)
         shader.setUniformf("u_clock", run.time / Grid.rollerStep)
         shader.setUniformf("u_rest", GameConfig.ROLLER_REST)
+        shader.setUniformf("u_crosserRest", GameConfig.CROSSER_REST)
         shader.setUniformf("u_lanes", Grid.lanes.toFloat())
         shader.setUniformf("u_fogColor", Palette.FOG.r, Palette.FOG.g, Palette.FOG.b)
 
@@ -115,9 +116,12 @@ class BlockRenderer : Disposable {
                     ObstacleKind.BLOCK -> 0f
                     ObstacleKind.ROLLER -> 1f
                     ObstacleKind.PILLAR -> 2f
+                    ObstacleKind.CROSSER -> 5f
                 }
+                // Crossers keep their cycle length (in roller ticks) where rollers keep the sweep.
+                val sweep = if (o.kind == ObstacleKind.CROSSER) o.period / Grid.rollerStep else o.sweepLanes.toFloat()
                 i = writeCube(out, i, o.u, o.z, o.length, o.halfWidth, o.height, 0f, seam, o.colorIndex,
-                    mode, o.phase, o.sweepLanes.toFloat(), o.dir.toFloat())
+                    mode, o.phase, sweep, o.dir.toFloat())
             }
         }
     }
