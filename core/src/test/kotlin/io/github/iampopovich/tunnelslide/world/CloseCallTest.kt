@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CloseCallTest {
-    private val lane = 1f / GameConfig.LANES
+    private val lane = Grid.laneU
     private val blockHalf = lane * 0.5f * GameConfig.BLOCK_WIDTH_FILL
 
     /** Player rides straight at u = 0 past one block whose side is [clearance] away. */

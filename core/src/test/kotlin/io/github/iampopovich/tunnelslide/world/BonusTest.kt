@@ -91,7 +91,7 @@ class BonusTest {
 
     @Test
     fun bonusFieldsSitExactlyOnFloorTiles() {
-        val lane = 1f / GameConfig.LANES
+        val lane = Grid.laneU
         var seen = 0
         for (seed in 1L..5L) {
             val field = ObstacleField(seed)
@@ -103,7 +103,7 @@ class BonusTest {
                 z += 50f
             }
             for (p in found) {
-                val tile = p.z / GameConfig.RING_LENGTH
+                val tile = p.z / Grid.ringLength
                 kotlin.test.assertEquals(kotlin.math.round(tile), tile, 1e-3f, "z ${p.z} not on a tile edge")
                 val l = p.u / lane - 0.5f
                 kotlin.test.assertEquals(kotlin.math.round(l), l, 1e-3f, "u ${p.u} not a lane centre")

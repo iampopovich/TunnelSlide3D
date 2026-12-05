@@ -3,6 +3,7 @@ package io.github.iampopovich.tunnelslide.world.gen
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.RandomXS128
 import io.github.iampopovich.tunnelslide.GameConfig
+import io.github.iampopovich.tunnelslide.world.Grid
 import io.github.iampopovich.tunnelslide.world.Obstacle
 import io.github.iampopovich.tunnelslide.world.ObstacleKind
 import io.github.iampopovich.tunnelslide.world.TunnelSurface
@@ -30,7 +31,7 @@ class PatternBuilder(
 
     /** Fastest route drift (u per unit of z) the player can follow at this speed. */
     val maxSlope = GameConfig.MAX_TURN_RATE / speed * GameConfig.REACH_SAFETY
-    val laneW = 1f / LANES
+    val laneW = Grid.laneU
     var color = rng.nextInt(BLOCK_COLORS)
 
     /**
@@ -42,7 +43,7 @@ class PatternBuilder(
         val limit = maxSlope * dz
         val fromZ = z
         z += dz
-        val margin = GameConfig.EDGE_MARGIN_LANES * laneW
+        val margin = GameConfig.EDGE_MARGIN
         // Distance needed to cross the whole edge band, with room to spare.
         val warn = margin / maxSlope * 2f
         claimSeams(zones, fromZ, z + warn, u)
@@ -92,7 +93,7 @@ class PatternBuilder(
     /** Lane index closest to an absolute u. */
     fun laneOf(u: Float): Int = MathUtils.floor(TunnelSurface.wrapAbs(u) * LANES) % LANES
 
-    fun block(laneIndex: Int, z: Float, length: Float = GameConfig.BLOCK_LENGTH, height: Float = GameConfig.BLOCK_HEIGHT) {
+    fun block(laneIndex: Int, z: Float, length: Float = Grid.blockLength, height: Float = Grid.blockHeight) {
         val idx = ((laneIndex % LANES) + LANES) % LANES
         blocks.add(Obstacle(lane(idx), laneW * 0.5f * GameConfig.BLOCK_WIDTH_FILL, z, length, height, color))
     }
@@ -110,7 +111,7 @@ class PatternBuilder(
      */
     fun roller(laneIndex: Int, z: Float, phase: Float, dir: Int = 1, sweepLanes: Int = 0) {
         val idx = ((laneIndex % LANES) + LANES) % LANES
-        val side = laneW * TunnelSurface.TAU * GameConfig.TUNNEL_RADIUS   // cube side in world units
+        val side = Grid.laneWidth   // cube side in world units
         blocks.add(Obstacle(lane(idx), laneW * 0.5f, z, side, side, color, ObstacleKind.ROLLER, phase, dir, sweepLanes))
     }
 
@@ -131,7 +132,8 @@ class PatternBuilder(
     fun chance(p: Float) = rng.nextFloat() < p
 
     companion object {
-        val LANES = GameConfig.LANES.toInt()
+        /** Lane count of the current grid (see [Grid]). */
+        val LANES: Int get() = Grid.lanes
 
         /** Zones the route enters in [fromZ, toZ] get their seam opposite the route. */
         fun claimSeams(zones: ZoneTrack, fromZ: Float, toZ: Float, routeU: Float) {

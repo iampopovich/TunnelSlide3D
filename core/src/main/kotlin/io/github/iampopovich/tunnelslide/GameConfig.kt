@@ -3,15 +3,19 @@ package io.github.iampopovich.tunnelslide
 /** Tunable constants. Values are our own guesses from gameplay videos (see docs/SPEC.md). */
 object GameConfig {
     // Geometry
-    const val TUNNEL_RADIUS = 4f
+    // Was 4: with the same eye height the tube read like a cave; 3 makes it a tight pipe.
+    const val TUNNEL_RADIUS = 3f
     const val CAMERA_HEIGHT = 0.75f          // eye height above the surface
     const val VIEW_DISTANCE = 140f           // how far ahead the tunnel is drawn
-    const val TUNNEL_SIDES = 72              // mesh columns around the tube
+    const val MIN_TUNNEL_SIDES = 72          // mesh columns around the tube, rounded up to whole facets per lane
     const val TUNNEL_RINGS = 200             // mesh rows along the tube
 
-    // Surface pattern
-    const val LANES = 24f                    // panel columns per revolution
-    const val RING_LENGTH = 6f               // panel length along z
+    // Floor grid (world/Grid derives every grid-bound size from these)
+    const val DEFAULT_LANES = 16             // panel columns per revolution (original ~16): any even number >= MIN_LANES
+    const val MIN_LANES = 10                 // below this the tube stops reading as round
+    // Panel length / width. Was 5.73 (long strips); near-square panels flicker past like in
+    // the original and carry most of the sense of speed.
+    const val TILE_ASPECT = 2f
 
     // Motion
     const val START_SPEED = 18f              // units per second
@@ -29,7 +33,7 @@ object GameConfig {
     const val ROLL_PER_TURN = 14f            // degrees of camera roll at max turn rate
 
     // Player body in tunnel coordinates
-    const val PLAYER_HALF_WIDTH = 0.006f     // in u (~0.15 world units)
+    const val PLAYER_HALF_WIDTH = 0.006f     // in u (~0.15 world units), independent of the grid
     const val PLAYER_LENGTH = 0.3f
 
     // Obstacles and generator
@@ -37,12 +41,12 @@ object GameConfig {
     const val WALL_LENGTH = 1.5f
     const val PATTERN_PAUSE_EASY = 30f       // empty stretch between patterns
     const val PATTERN_PAUSE_HARD = 10f
-    const val ROUTE_MARGIN_EASY = 1.2f       // free space around the route, in lanes
-    const val ROUTE_MARGIN_HARD = 0.35f
+    const val ROUTE_MARGIN_EASY = 0.05f      // free space around the route, in u
+    const val ROUTE_MARGIN_HARD = 0.0146f
     const val DIFFICULTY_RAMP_DISTANCE = 6000f  // distance at which difficulty reaches 1
-    const val BLOCK_LENGTH = 2f
+    const val BLOCK_LENGTH_LANES = 1.91f     // block length along the tunnel, in lane widths
     const val ROW_Z_JITTER = 4f              // blocks of one row are spread over this depth
-    const val BLOCK_HEIGHT = 1.1f
+    const val BLOCK_HEIGHT_LANES = 1.05f     // block height, in lane widths
     const val BLOCK_WIDTH_FILL = 0.9f        // block width as a share of the lane
     // Same as blocks: riding the grid line next to any obstacle is a crash (one rule for all).
     const val PILLAR_WIDTH_FILL = BLOCK_WIDTH_FILL
@@ -59,21 +63,19 @@ object GameConfig {
     const val ZONE_TRANSITION = 60f          // distance over which the whole surface morphs
     const val ZONE_CHAIN_CHANCE = 0.3f       // flat -> outside (or back) without a tube between
     const val SETTLE_TIME = 0.18f             // straight run before a wall, seconds
-    const val EDGE_MARGIN_LANES = 4f         // route keeps this far from an open edge
+    const val EDGE_MARGIN = 1f / 6f          // route keeps this far (in u) from an open edge
 
     // Moving obstacles
-    const val ROLLER_STEP = 0.6f             // seconds per tick: rest, then roll one lane over
+    const val ROLLER_SPEED = 1f / 14.4f      // u per second: each tick a roller rests, then rolls one lane over
     const val ROLLER_REST = 0.55f            // share of a tick the roller stands still
     const val ROUTE_TIME_WINDOW = 0.15f      // +- seconds checked around the player's arrival time
 
     // Bonuses
     // Close call: passing an obstacle with less than this side clearance (in u, ~1/4 lane).
-    const val CLOSE_CALL_MARGIN = 0.0104f
+    const val CLOSE_CALL_MARGIN = 0.0104f    // in u, independent of the grid
     /** Close-call points at the start speed; they scale with speed / START_SPEED. */
     const val CLOSE_CALL_POINTS = 20f
     const val PICKUP_CHANCE = 0.45f          // chance to place a bonus in the pause after a pattern
-    const val PICKUP_LENGTH = RING_LENGTH    // a bonus field fills exactly one floor tile
-    const val PICKUP_HALF_WIDTH = 1f / 48f   // one lane wide
     const val MAX_SHIELDS = 3
     const val SLOWMO_SCALE = 0.5f            // game clock speed while time dilation is on
     const val SLOWMO_DURATION = 2.5f         // game seconds (5 real seconds at half speed)

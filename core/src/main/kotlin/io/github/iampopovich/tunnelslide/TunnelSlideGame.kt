@@ -31,6 +31,7 @@ import io.github.iampopovich.tunnelslide.ui.Settings
 import io.github.iampopovich.tunnelslide.ui.Stereo
 import io.github.iampopovich.tunnelslide.ui.Style
 import io.github.iampopovich.tunnelslide.world.Autopilot
+import io.github.iampopovich.tunnelslide.world.Grid
 import io.github.iampopovich.tunnelslide.world.HazardKind
 import io.github.iampopovich.tunnelslide.world.ObstacleField
 import io.github.iampopovich.tunnelslide.world.RunEvent
@@ -77,6 +78,9 @@ class TunnelSlideGame(private val debug: DebugOptions = DebugOptions.NONE) : App
 
     override fun create() {
         Gdx.app.log(TAG, "TunnelSlide3D started on ${Gdx.app.type}")
+        // Grid size must be known before the tunnel mesh is built.
+        debug["TS_LANES"]?.toIntOrNull()?.let { Grid.lanes = it }
+        debug["TS_TILE"]?.toFloatOrNull()?.let { Grid.tileAspect = it }
         camera = PerspectiveCamera(60f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.near = 0.05f
         camera.far = GameConfig.VIEW_DISTANCE + 10f

@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.utils.Disposable
 import io.github.iampopovich.tunnelslide.GameConfig
+import io.github.iampopovich.tunnelslide.world.Grid
 import io.github.iampopovich.tunnelslide.world.RunState
 
 /**
@@ -20,8 +21,8 @@ class TunnelRenderer : Disposable {
     private val mesh: Mesh = buildMesh()
 
     fun render(camera: Camera, run: RunState, surface: SurfaceUniforms) {
-        val lanes = GameConfig.LANES
-        val ringLen = GameConfig.RING_LENGTH
+        val lanes = Grid.lanes.toFloat()
+        val ringLen = Grid.ringLength
         // Offsets are reduced modulo the pattern period on the CPU, so mediump floats
         // on phones never see the huge absolute distance.
         val uOffset = ((surface.seam * lanes) % PATTERN_LANES) / lanes
@@ -41,7 +42,7 @@ class TunnelRenderer : Disposable {
     }
 
     private fun buildMesh(): Mesh {
-        val cols = GameConfig.TUNNEL_SIDES
+        val cols = Grid.tunnelSides
         val rows = GameConfig.TUNNEL_RINGS
         val verts = FloatArray((cols + 1) * (rows + 1) * 2)
         var i = 0

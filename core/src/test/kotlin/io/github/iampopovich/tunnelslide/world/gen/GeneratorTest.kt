@@ -2,6 +2,7 @@ package io.github.iampopovich.tunnelslide.world.gen
 
 import io.github.iampopovich.tunnelslide.GameConfig
 import io.github.iampopovich.tunnelslide.world.Autopilot
+import io.github.iampopovich.tunnelslide.world.Grid
 import io.github.iampopovich.tunnelslide.world.ObstacleField
 import io.github.iampopovich.tunnelslide.world.RunState
 import io.github.iampopovich.tunnelslide.world.TunnelSurface
@@ -65,7 +66,7 @@ class GeneratorTest {
             if (field.zones.isOpen(run.playerZ)) {
                 val seam = field.zones.seamNear(run.playerZ, 0f)
                 val rel = abs(TunnelSurface.wrapRel(field.path.uAt(run.playerZ) - seam))
-                assertTrue(rel >= GameConfig.EDGE_MARGIN_LANES / GameConfig.LANES - 1e-4f, "route at the edge, z=${run.playerZ}")
+                assertTrue(rel >= GameConfig.EDGE_MARGIN - 1e-4f, "route at the edge, z=${run.playerZ}")
                 checked++
             }
         }
@@ -86,6 +87,17 @@ class GeneratorTest {
             run.step(GameConfig.FIXED_STEP, steer, field)
         }
         assertTrue(run.crashed)
+    }
+
+    @Test
+    fun anyEvenLaneCountFromTheMinimumIsPlayable() {
+        // The grid is one parameter: the generator must stay passable on any allowed grid.
+        for (lanes in GameConfig.MIN_LANES..32 step 2) Grid.with(lanes) {
+            for (seed in 1L..4L) {
+                val run = drive(seed, 150f)
+                assertTrue(!run.crashed, "lanes $lanes seed $seed crashed at z=${run.playerZ}")
+            }
+        }
     }
 
     @Test

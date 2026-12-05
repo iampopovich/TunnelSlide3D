@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.VertexAttributes
 import com.badlogic.gdx.utils.Disposable
 import io.github.iampopovich.tunnelslide.GameConfig
 import io.github.iampopovich.tunnelslide.world.BonusKind
+import io.github.iampopovich.tunnelslide.world.Grid
 import io.github.iampopovich.tunnelslide.world.Obstacle
 import io.github.iampopovich.tunnelslide.world.ObstacleField
 import io.github.iampopovich.tunnelslide.world.Pickup
@@ -50,7 +51,7 @@ class BlockRenderer : Disposable {
         // Bonus fields: a handful at most, rebuilt every frame (taken ones disappear).
         visible.clear()
         for (p in field.pickups) {
-            if (!p.taken && p.z + GameConfig.PICKUP_LENGTH > run.playerZ && p.z < run.playerZ + GameConfig.VIEW_DISTANCE) visible.add(p)
+            if (!p.taken && p.z + Grid.ringLength > run.playerZ && p.z < run.playerZ + GameConfig.VIEW_DISTANCE) visible.add(p)
         }
         padCount = visible.size
         pads = upload(pads, visible.size) { out ->
@@ -58,11 +59,11 @@ class BlockRenderer : Disposable {
             for (p in visible) {
                 if (p.kind == BonusKind.VORTEX) {
                     // Plasma vortex: a floating cube, easy to spot (a spinning look comes with batch 10).
-                    i = writeCube(out, i, p.u, p.z, 0.9f, GameConfig.PICKUP_HALF_WIDTH * 0.8f,
+                    i = writeCube(out, i, p.u, p.z, 0.9f, Grid.laneU * 0.5f * 0.8f,
                         0.9f, 0.35f, surface.seam, 0, 0f, 0f, 0f, 0f, p.kind.color)
                 } else {
                     // Inset a little so the tile's grid lines stay visible around the field.
-                    i = writeCube(out, i, p.u, p.z + PAD_INSET, GameConfig.PICKUP_LENGTH - 2f * PAD_INSET, GameConfig.PICKUP_HALF_WIDTH * 0.94f,
+                    i = writeCube(out, i, p.u, p.z + PAD_INSET, Grid.ringLength - 2f * PAD_INSET, Grid.laneU * 0.5f * 0.94f,
                         0.06f, 0.03f, surface.seam, 0, 0f, 0f, 0f, 0f, p.kind.color)
                 }
             }
@@ -82,9 +83,9 @@ class BlockRenderer : Disposable {
         surface.apply(shader)
         // Seam-relative position of the player, as the cube positions are stored.
         shader.setUniformf("u_zShift", zBase - run.playerZ)
-        shader.setUniformf("u_clock", run.time / GameConfig.ROLLER_STEP)
+        shader.setUniformf("u_clock", run.time / Grid.rollerStep)
         shader.setUniformf("u_rest", GameConfig.ROLLER_REST)
-        shader.setUniformf("u_lanes", GameConfig.LANES)
+        shader.setUniformf("u_lanes", Grid.lanes.toFloat())
         shader.setUniformf("u_fogColor", Palette.FOG.r, Palette.FOG.g, Palette.FOG.b)
 
         trails?.takeIf { trailCount > 0 }?.let {
