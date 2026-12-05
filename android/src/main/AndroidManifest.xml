@@ -4,6 +4,9 @@
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
     <!-- Haptic feedback on crash and bonuses (normal permission, granted at install). -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Tilt is read at SENSOR_DELAY_FASTEST: without this normal (auto-granted) permission
+         Android 12+ caps sensors at 200 Hz in release builds and throws in debuggable ones. -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
 
     <application
         android:enableOnBackInvokedCallback="true"

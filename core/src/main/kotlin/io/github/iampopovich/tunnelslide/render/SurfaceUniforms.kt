@@ -4,6 +4,8 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import io.github.iampopovich.tunnelslide.GameConfig
 import io.github.iampopovich.tunnelslide.world.HazardKind
 import io.github.iampopovich.tunnelslide.world.HazardTrack
+import io.github.iampopovich.tunnelslide.world.RouteBend
+import io.github.iampopovich.tunnelslide.world.RouteTrack
 import io.github.iampopovich.tunnelslide.world.RunState
 import io.github.iampopovich.tunnelslide.world.TunnelSurface
 import io.github.iampopovich.tunnelslide.world.ZoneTrack
@@ -56,7 +58,11 @@ class SurfaceUniforms {
 
     private var time = 0f
 
-    fun update(run: RunState, zones: ZoneTrack) {
+    /** The bent tube in front of the player, recomputed every frame. */
+    val bend = RouteBend()
+
+    fun update(run: RunState, zones: ZoneTrack, route: RouteTrack) {
+        bend.update(route, run.playerZ, run.playerU)
         // The seam only matters once the surface starts to open, i.e. right where we are.
         seam = zones.seamNear(run.playerZ, GameConfig.ZONE_TRANSITION)
         playerA = TunnelSurface.wrapAbs(run.playerU - seam)
@@ -73,6 +79,10 @@ class SurfaceUniforms {
         shader.setUniformf("u_hueAmount", hue)
         shader.setUniformf("u_hueAngle", (time * HUE_SPEED) % TWO_PI)
         shader.setUniformf("u_fogDist", fogDist)
+        shader.setUniformf("u_bendStep", bend.step)
+        shader.setUniform3fv("u_bendO", bend.origin, 0, bend.origin.size)
+        shader.setUniform3fv("u_bendX", bend.axisX, 0, bend.axisX.size)
+        shader.setUniform3fv("u_bendY", bend.axisY, 0, bend.axisY.size)
     }
 
     companion object {

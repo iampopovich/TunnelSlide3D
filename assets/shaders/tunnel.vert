@@ -10,5 +10,5 @@ void main() {
     float dist = a_coord.y;
     float th = (a_coord.x - u_playerA) * TAU;
     v_coord = a_coord;
-    gl_Position = u_projView * vec4(surfacePoint(th, u_shape), -dist, 1.0);
+    gl_Position = u_projView * vec4(bendPoint(surfacePoint(th, u_shape), dist), 1.0);
 }

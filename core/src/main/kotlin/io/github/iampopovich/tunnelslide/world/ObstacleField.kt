@@ -20,6 +20,8 @@ class ObstacleField(seed: Long) {
     val path = SafePath()
     val zones = ZoneTrack(seed)
     val hazards = HazardTrack(seed, ::difficultyAt)
+    /** Route of the tube in space (rendering only, see RouteTrack). */
+    val route = RouteTrack(seed)
     /** Pattern names in generation order, for debugging and tests. */
     val history = ArrayList<Pattern>()
 
@@ -40,6 +42,7 @@ class ObstacleField(seed: Long) {
         version++
         zones.reset(seed xor 0x5EEDL)
         hazards.reset(seed xor 0x4A2AL)
+        route.reset(seed xor 0x7B3DL)
         // Straight run-up from the start; the first route point can be anywhere,
         // there is enough distance to reach it.
         path.add(0f, 0f)
@@ -53,6 +56,7 @@ class ObstacleField(seed: Long) {
         while (items.isNotEmpty() && items.first().z + items.first().length < playerZ - 2f) items.removeFirst()
         while (pickupList.isNotEmpty() && pickupList.first().z + Grid.ringLength < playerZ - 2f) pickupList.removeFirst()
         path.trimBefore(playerZ - 5f)
+        route.trimBefore(playerZ - 5f)
     }
 
     /** Dev override (TS_PATTERN): always generate this pattern. */

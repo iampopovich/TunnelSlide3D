@@ -112,6 +112,7 @@ class TunnelSlideGame(private val debug: DebugOptions = DebugOptions.NONE) : App
         field.hazards.forcedFirst = debug["TS_HAZARD"]?.let { name ->
             HazardKind.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
         }
+        field.route.enabled = !debug.has("TS_STRAIGHT")
         field.zones.forcedFirst = debug["TS_ZONE"]?.let { name ->
             ZoneKind.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
         }
@@ -247,7 +248,7 @@ class TunnelSlideGame(private val debug: DebugOptions = DebugOptions.NONE) : App
         audio.synth.timeScale = run.timeScale
         audio.synth.musicOn = !run.crashed
 
-        surface.update(run, field.zones)
+        surface.update(run, field.zones, field.route)
         surface.updateHazards(run, field.hazards)
         val stereo = settings.stereo.ordinal
         val blur = if (settings.style == Style.CLASSIC) classicBlur() else 0f
