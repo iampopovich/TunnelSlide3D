@@ -82,6 +82,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the signed release (own icon label, own prefs): testing a debug
+            // build never wipes the player's records. Debug intent flags work only here.
+            applicationIdSuffix = ".debug"
+        }
         release {
             // R8 shrinks the APK; libGDX needs a few keep rules (proguard-rules.pro).
             isMinifyEnabled = true
